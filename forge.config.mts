@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * ============================================================== */
 
+import { fileURLToPath } from "node:url";
 import { MakerDeb } from "@electron-forge/maker-deb";
 import { MakerRpm } from "@electron-forge/maker-rpm";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
@@ -31,7 +32,15 @@ const config: ForgeConfig = {
     new MakerSquirrel({ name: id }),
     new MakerZIP({}, ["darwin"]),
     new MakerDeb({ options: { name: id, bin: id } }),
-    new MakerRpm({ options: { name: id, bin: id } }),
+    new MakerRpm({
+      options: {
+        name: id,
+        bin: id,
+        // Works with rpm 4.20 and later, which the maker's own template does not.
+        // Forge passes the option on, but its types do not list it, hence the spread.
+        ...{ specTemplate: fileURLToPath(new URL("configs/rpm-spec.ejs", import.meta.url)) },
+      },
+    }),
   ],
   plugins: [
     new VitePlugin({
