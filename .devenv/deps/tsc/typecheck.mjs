@@ -4,7 +4,7 @@
  * 🔎 Typecheck
  * ---------------------------------------------------------------
  * Runs the TypeScript compiler with `--noEmit` so types are
- * checked without writing any `dist/` output. Forward extra flags
+ * checked without writing any output. Forward extra flags
  * after `--` if you need them. Prefer this in CI and local gates
  * before a full emit.
  *
@@ -24,7 +24,7 @@
  * @module tsc-typecheck
  *
  * @example
- * // Fail fast on type errors without writing dist/:
+ * // Fail fast on type errors without writing files:
  * //   npm run tsc:typecheck
  */
 

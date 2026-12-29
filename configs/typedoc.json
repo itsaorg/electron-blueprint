@@ -1,5 +1,9 @@
 {
-  "name": "@itsaorg/ts-blueprint",
-  "entryPoints": ["../src/index.ts"],
+  "name": "electron-blueprint",
+  "entryPoints": [
+    "../src/shared/app-bridge.ts",
+    "../src/shared/app-info.ts",
+    "../src/main/urls.ts"
+  ],
   "out": "../docs"
 }

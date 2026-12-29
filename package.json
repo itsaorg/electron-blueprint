@@ -1,17 +1,23 @@
 {
   "name": "@itsaorg/electron-blueprint",
-  "description": "Electron desktop app blueprint: Electron Forge, Vite, React and strict TypeScript with a sandboxed renderer, typed IPC and signed-ready installers, plus the ts-blueprint toolchain and an init CLI",
+  "description": "Electron desktop app blueprint: Electron Forge, Vite, React and strict TypeScript, with a sandboxed window, a typed bridge and installers for Windows, macOS and Linux, plus the ts-blueprint toolchain and an init CLI",
   "version": "0.0.0",
   "author": {
     "name": "Astitv Singh",
-    "url": "https://github.com/itsaorg"
+    "url": "https://github.com/astitvsingh"
   },
-  "keywords": [],
+  "keywords": [
+    "electron",
+    "electron-forge",
+    "vite",
+    "react",
+    "typescript",
+    "blueprint",
+    "template"
+  ],
   "license": "Apache-2.0",
   "type": "module",
-  "sideEffects": false,
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "main": ".vite/build/main.cjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/itsaorg/electron-blueprint.git"
@@ -22,28 +28,27 @@
     "node": ">=26.0.0 <27.0.0"
   },
   "files": [
-    "dist/",
+    "cli/",
     "package.json",
-    "CHANGELOG.md",
-    "NOTICE",
+    "README.md",
     "LICENSE",
-    "README.md"
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "publishConfig": {
     "access": "public"
   },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
   "scripts": {
     "prepare": "node .devenv/prepare.mjs",
     "husky:prepare": "node .devenv/deps/husky/prepare.mjs",
+    "dev": "npm run forge:start --",
+    "build": "npm run forge:package --",
+    "make": "npm run forge:make --",
+    "forge:start": "node .devenv/deps/electron-forge/start.mjs",
+    "forge:package": "node .devenv/deps/electron-forge/package.mjs",
+    "forge:make": "node .devenv/deps/electron-forge/make.mjs",
+    "electron:smoke": "node .devenv/tools/electron/smoke.mjs",
     "tsc:typecheck": "node .devenv/deps/tsc/typecheck.mjs",
-    "tsc:emit": "node .devenv/deps/tsc/emit.mjs",
-    "tsc:build": "node .devenv/deps/tsc/build.mjs",
     "format": "npm run format:check && npm run format:fix",
     "format:fix": "npm run prettier:write && npm run eslint:fix",
     "format:write": "npm run prettier:write && npm run eslint:fix && npm run layout:check",
@@ -58,14 +63,14 @@
     "vitest:coverage": "node .devenv/deps/vitest/coverage.mjs",
     "vitest:verbose": "node .devenv/deps/vitest/verbose.mjs",
     "check": "node .devenv/deps/check/run.mjs",
-    "cli:export": "node .devenv/tools/cli/export.mjs",
     "commitlint": "node .devenv/deps/commitlint/lint.mjs",
     "lint-staged": "node .devenv/deps/lint-staged/run.mjs",
-    "clean:dist": "node .devenv/utils/clean.mjs --path dist --recursive",
+    "clean:out": "node .devenv/utils/clean.mjs --path out --recursive",
+    "clean:vite": "node .devenv/utils/clean.mjs --path .vite --recursive",
     "clean:coverage": "node .devenv/utils/clean.mjs --path coverage --recursive",
     "clean:docs": "node .devenv/utils/clean.mjs --path docs --recursive",
     "clean:modules": "node .devenv/utils/clean.mjs --path node_modules --recursive",
-    "clean:all": "npm run clean:dist && npm run clean:coverage && npm run clean:docs && npm run clean:modules",
+    "clean:all": "npm run clean:out && npm run clean:vite && npm run clean:coverage && npm run clean:docs && npm run clean:modules",
     "docify:typedoc": "npm run clean:docs && npm run typedoc:build",
     "typedoc:build": "node .devenv/deps/typedoc/build.mjs",
     "changeset:add": "node .devenv/deps/changeset/add.mjs",
@@ -80,7 +85,6 @@
     "npm:list-published-versions": "node .devenv/tools/npm/listPublishedVersions.mjs",
     "npm:max-semver": "node .devenv/tools/npm/maxSemver.mjs",
     "npm:resolve-publish-dist-tag": "node .devenv/tools/npm/resolvePublishDistTag.mjs",
-    "prepublishOnly": "npm run tsc:build",
     "setup": "node .devenv/setup.mjs",
     "git:setup": "node .devenv/tools/git/setup.mjs",
     "git:commit": "node .devenv/tools/git/commit.mjs",
@@ -127,31 +131,65 @@
     "gf:release:backmerge": "node .devenv/tools/git-flow/release/backmerge.mjs",
     "gf:support:start": "node .devenv/tools/git-flow/support/start.mjs",
     "gf:support:publish": "node .devenv/tools/git-flow/support/publish.mjs",
-    "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs"
+    "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs",
+    "docker:ci:linux": "node .devenv/tools/docker/ci-linux.mjs",
+    "gh:repo:create": "node .devenv/tools/gh/repo/create.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@electron-forge/cli": "^8.1.2",
+    "@electron-forge/maker-deb": "^8.1.2",
+    "@electron-forge/maker-rpm": "^8.1.2",
+    "@electron-forge/maker-squirrel": "^8.1.2",
+    "@electron-forge/maker-zip": "^8.1.2",
+    "@electron-forge/plugin-fuses": "^8.1.2",
+    "@electron-forge/plugin-vite": "^8.1.2",
+    "@electron-forge/shared-types": "^8.1.2",
+    "@electron/fuses": "^2.1.3",
     "@eslint/js": "^10.0.1",
+    "@types/electron-squirrel-startup": "^1.0.2",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.0.3",
+    "electron": "^45.8.2",
+    "electron-squirrel-startup": "^1.0.1",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "glob@7": {
+      "minimatch": "^3.1.2"
+    }
   },
   "lint-staged": {
-    "*.{ts,js,mjs,cjs,json,md,yml,yaml}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
-    "*.ts": "eslint --config configs/eslint.config.js --fix"
+    "*.{ts,tsx,mts,js,mjs,cjs,json,md,yml,yaml,css,html}": "prettier --config configs/.prettierrc.json --ignore-path configs/prettierignore --write",
+    "*.{ts,tsx,mts}": "eslint --config configs/eslint.config.js --fix"
+  },
+  "bin": {
+    "electron-blueprint": "cli/main.js"
+  },
+  "blueprint": {
+    "private": true
+  },
+  "allowScripts": {
+    "electron-winstaller": true
   }
 }

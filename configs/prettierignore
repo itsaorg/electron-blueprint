@@ -2,3 +2,7 @@ dist/
 coverage/
 docs/
 node_modules/
+out/
+.vite/
+# 📤 cli/: compiled init CLI from ts-blueprint (see CONTRIBUTING.md)
+cli/
