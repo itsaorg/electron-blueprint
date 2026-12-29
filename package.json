@@ -133,7 +133,8 @@
     "gf:support:publish": "node .devenv/tools/git-flow/support/publish.mjs",
     "gf:support:finish": "node .devenv/tools/git-flow/support/finish.mjs",
     "docker:ci:linux": "node .devenv/tools/docker/ci-linux.mjs",
-    "gh:repo:create": "node .devenv/tools/gh/repo/create.mjs"
+    "gh:repo:create": "node .devenv/tools/gh/repo/create.mjs",
+    "gh:repo:visibility": "node .devenv/tools/gh/repo/visibility.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
@@ -162,14 +163,14 @@
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typedoc": "^0.28.20",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.79.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
