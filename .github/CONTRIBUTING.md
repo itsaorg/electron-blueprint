@@ -73,7 +73,7 @@ With no args on a TTY, start lists open issues (or creates one via `.git/ISSUE_E
 
 When the change should bump the published package, run `npm run changeset:add` on the topic branch (or let `gf:feature:publish` prompt major|minor and write a canonical pending file). Include the pending `.changeset/*.md` in the same PR. Semver: feature = minor or major; bugfix/hotfix/support guided = patch. Run `npm run changeset:version` only on `release/*` or `hotfix/*` (clean tree) — never on `develop` or `main`. Tags (`v*`) trigger `.github/workflows/release.yml`.
 
-Put product types under `src/`. Do not add a root `types/` directory. The published entry is `dist/`.
+The app lives under `src/`: `main/` runs with full access to the computer, `renderer/` is the page, and `preload/` with `shared/` connect them. The npm package is only the init CLI in `cli/`.
 
 ## 🧪 Scripts
 
@@ -81,15 +81,21 @@ Every `package.json` script name starts with the tool, then an action (`tsc:type
 
 | Script                                               | What it does                                                                                                           | Writes files?                                      |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `npm run check`                                      | CI gate, in order: `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, `tsc:build`         | Yes. The last step rebuilds `dist/`                |
+| `npm run check`                                      | CI gate, in order: `tsc:typecheck`, `prettier:check`, `eslint:lint`, `layout:check`, `vitest:run`, `forge:package`     | Yes. The last step rebuilds `out/`                 |
+| `npm run forge:start` (`dev`)                        | Open the app with hot reload                                                                                           | Yes, `.vite/`                                      |
+| `npm run forge:package` (`build`)                    | Build and package the app for this system                                                                              | Yes, `.vite/` and `out/`                           |
+| `npm run forge:make` (`make`)                        | Package, then write this system's installers                                                                           | Yes, `out/make/`                                   |
+| `npm run electron:smoke`                             | Package, start the app and run `tests/e2e/` (`--no-build` skips the package step)                                      | Yes, `out/`                                        |
+| `npm run docker:ci:linux`                            | Every Linux CI step in a throwaway Docker container, on the committed code                                             | No                                                 |
+| `npm run gh:repo:create`                             | Create the GitHub repo (`--public` or `--private`) and push `main` and `develop` (`--yes` to apply)                    | Yes, a GitHub repo                                 |
+| `npm run gh:repo:visibility`                         | Make the GitHub repo `--public` or `--private` (`--yes` to apply)                                                      | Yes, who can see the repo                          |
 | `npm run tsc:typecheck`                              | Typecheck only (`tsc --noEmit`)                                                                                        | No                                                 |
-| `npm run tsc:emit`                                   | Emit JavaScript and declarations into `dist/`                                                                          | Yes, `dist/`                                       |
-| `npm run tsc:build`                                  | `clean:dist`, then `tsc:emit`                                                                                          | Yes, replaces `dist/`                              |
-| `npm run clean:dist`                                 | Delete `dist/` through `.devenv/utils/clean.mjs`                                                                       | Yes, deletes `dist/`                               |
+| `npm run clean:out`                                  | Delete `out/`                                                                                                          | Yes, deletes `out/`                                |
+| `npm run clean:vite`                                 | Delete `.vite/`                                                                                                        | Yes, deletes `.vite/`                              |
 | `npm run clean:coverage`                             | Delete `coverage/` through `.devenv/utils/clean.mjs`                                                                   | Yes, deletes `coverage/`                           |
 | `npm run clean:docs`                                 | Delete tracked `docs/` through `.devenv/utils/clean.mjs`                                                               | Yes, deletes `docs/`                               |
 | `npm run clean:modules`                              | Delete `node_modules/` through `.devenv/utils/clean.mjs`                                                               | Yes, deletes `node_modules/`                       |
-| `npm run clean:all`                                  | `clean:dist`, `clean:coverage`, `clean:docs`, then `clean:modules`                                                     | Yes, deletes those trees                           |
+| `npm run clean:all`                                  | `clean:out`, `clean:vite`, `clean:coverage`, `clean:docs`, then `clean:modules`                                        | Yes, deletes those trees                           |
 | `npm run prettier:check`                             | Check formatting                                                                                                       | No                                                 |
 | `npm run prettier:write`                             | Rewrite formatting                                                                                                     | Yes, source and docs                               |
 | `npm run eslint:lint`                                | Lint                                                                                                                   | No                                                 |
@@ -115,7 +121,7 @@ Every `package.json` script name starts with the tool, then an action (`tsc:type
 | `npm run git:switch`                                 | Switch to an existing local branch (never creates one; refuses uncommitted tracked changes)                            | Yes, working tree                                  |
 | `npm run git:sync:base`                              | Merge `origin/<base>` (default `develop`) into the current topic branch with a merge commit                            | Yes, local branch                                  |
 | `npm run git:tag:verify`                             | Fail unless the tag (argument or `GITHUB_REF_NAME`) equals `v` + the `package.json` version                            | No                                                 |
-| `npm run npm:pack:smoke`                             | Dry-run `npm pack` and assert `dist/` is in the tarball                                                                | No (read-only dry-run)                             |
+| `npm run npm:pack:smoke`                             | Dry-run `npm pack` and assert that it holds `cli/` and no app files                                                    | No (read-only dry-run)                             |
 | `npm run gf:bugfix:start`                            | Clean synced `develop`, pick/create issue, start `bugfix/<number>-<slug>`                                              | Yes, local branch (may create a GitHub issue)      |
 | `npm run gf:bugfix:publish`                          | Changeset gate, push, pick or create PR into `develop`                                                                 | Yes, remote branch + GitHub PR                     |
 | `npm run gf:bugfix:finish`                           | CI + approve + issue link + merge commit (TTY/flags can squash), then delete topic branch                              | Yes, merges PR; deletes local/remote topic branch  |
@@ -141,10 +147,10 @@ Every `package.json` script name starts with the tool, then an action (`tsc:type
 | `npm run npm:list-published-versions`                | List versions on the registry for a package name                                                                       | No                                                 |
 | `npm run npm:max-semver`                             | Print the highest semver from argv                                                                                     | No                                                 |
 | `npm run npm:resolve-publish-dist-tag`               | Resolve `latest` vs `line-v{major}` dist-tag for the local version                                                     | No                                                 |
-| `npm run npm:release`                                | `tsc:build`, then `npm:publish:worker`                                                                                 | Yes, `dist/` and npm                               |
+| `npm run npm:release`                                | `npm:pack:smoke`, then `npm:publish:worker`                                                                            | Yes, npm                                           |
 | `npm run npm:trust`                                  | Link Trusted Publishing                                                                                                | Yes, npm trust settings                            |
 | `npm run npm:deprecate:reservation`                  | Deprecate a name-reservation publish                                                                                   | Yes, npm deprecation message                       |
-| `npm run setup`                                      | Git/Node checks, `npm clean-install` (runs `prepare`), then `check`                                                    | Yes, `node_modules/` and `dist/`                   |
+| `npm run setup`                                      | Git/Node checks, `npm clean-install` (runs `prepare`), then `check`                                                    | Yes, `node_modules/` and `out/`                    |
 | `npm run gh:label:sync`                              | Exclusive sync of `.github/labels.json` with `gh` (upsert catalog; delete remote labels not listed)                    | Yes, GitHub labels                                 |
 | `npm run gh:pr:dependabot`                           | List open Dependabot PRs; `merge <n>` into `develop` (green checks, merge commit) or `close <n>`                       | Yes, merges or closes the PR                       |
 | `npm run gh:pr:checks`                               | Show or wait for a PR's CI checks (`<n> --watch`)                                                                      | No                                                 |
@@ -311,7 +317,7 @@ Before you ask for review, run the same gate CI runs:
 npm run check
 ```
 
-That command typechecks, checks formatting, lints, checks layout, runs tests, then rebuilds `dist/`. It does not collect coverage. Coverage is optional:
+That command typechecks, checks formatting, lints, checks layout, runs tests, then packages the app. It does not collect coverage. Coverage is optional:
 
 ```bash
 npm run vitest:coverage
@@ -319,7 +325,7 @@ npm run vitest:coverage
 
 ## 🧩 Maintaining the blueprint
 
-The init CLI lives in `src/cli/`. The other `@itsaorg` blueprints ship the same CLI: after a change, I copy the compiled CLI into each of them with `npm run tsc:build && npm run cli:export -- ../<blueprint>`. At run time the CLI reads the `package.json` of the blueprint it ships in.
+The init CLI in `cli/` is compiled from [ts-blueprint](https://github.com/itsaorg/ts-blueprint) and is not edited here. To update it, run `npm run tsc:build && npm run cli:export -- ../electron-blueprint` in a ts-blueprint checkout. At run time it reads the `package.json` of the blueprint it ships in, and `init` copies the tag that matches its version.
 
 A template can ask its own init questions. It declares them in `package.json` under `blueprint.options`:
 
@@ -328,17 +334,17 @@ A template can ask its own init questions. It declares them in `package.json` un
   "private": true,
   "options": [
     {
-      "name": "mode",
-      "question": "Static export or Next.js server?",
-      "choices": ["static", "server"],
-      "default": "static",
-      "remove": { "server": ["src/app/static-only/"] }
+      "name": "ui",
+      "question": "Which starter screen?",
+      "choices": ["react", "vanilla"],
+      "default": "react",
+      "remove": { "vanilla": ["src/renderer/app.tsx"] }
     }
   ]
 }
 ```
 
-The CLI asks each question (or takes `--mode server`, or the default with `--yes`). Files under `.blueprint/<name>/<choice>/` replace or add to the base files for that answer, and `remove` lists paths that answer leaves out (a trailing `/` means a folder). `.blueprint/` itself is never copied.
+The CLI asks each question (or takes `--ui vanilla`, or the default with `--yes`). Files under `.blueprint/<name>/<choice>/` replace or add to the base files for that answer, and `remove` lists paths that answer leaves out (a trailing `/` means a folder). `.blueprint/` itself is never copied.
 
 Open items I track for the blueprint:
 

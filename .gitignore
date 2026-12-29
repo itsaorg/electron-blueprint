@@ -198,3 +198,6 @@ prompt.txt
 
 # 📌 .devenv/ is committed setup code. Do not ignore it.
 #    Also leave .vscode/, .github/, .husky/, src/, configs/, and public tracked.
+
+# ⚡ .vite/: the main, preload and window code that Electron Forge builds
+.vite/

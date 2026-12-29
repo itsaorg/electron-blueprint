@@ -1,60 +1,89 @@
 # =============================================================================
-# 🚀 release — publish to npm + GitHub Release on version tags
+# 🚀 release — installers, npm and GitHub Release on version tags
 # =============================================================================
-# 📌 Purpose: on `v*` tag push, `npm run check`, then `npm run npm:release`
-#    (tsc:build + npm:publish:worker with OIDC provenance), then
-#    `gh release create` with generated notes.
+# 📌 Purpose: on a `v*` tag, run the same gate as CI and create the GitHub
+#    Release with generated notes. An app then builds its installers on
+#    Windows, macOS and Linux and adds them to the Release. The template
+#    itself has a `cli/` folder: it publishes its init CLI to npm instead.
 # 🔐 Trusted Publishing binds to THIS filename (`release.yml`).
-# ▶️ Example trigger: `git push origin v0.1.0` after git-flow release finish.
+# ✍️ The installers are not signed. README.md says how to add signing.
+# ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
 # =============================================================================
 
 # 🏷️ name: workflow display name
 name: release
 
-# 🔔 on: events that start this workflow
+# 🔔 on: only version tags such as v0.1.0
 on:
-  # 📤 push: run when refs are pushed
   push:
-    # 🏷️ tags: only tags matching the glob
     tags:
-      # ✅ "v*": e.g. v0.1.0
       - "v*"
 
-# 🔐 permissions: token scopes for this workflow
+# 🔒 permissions: read by default; each job asks for what it needs
 permissions:
-  # 📝 contents: write — create GitHub Releases
-  contents: write
-  # 🪪 id-token: write — npm Trusted Publishing (OIDC)
-  id-token: write
+  contents: read
 
-# 🧩 jobs: named work units
+# 🧩 jobs: the Release first, then the installers
 jobs:
-  # 🆔 release: single publish job
+  # 📢 release: gate, npm (template only) and GitHub Release
   release:
-    # 🖥️ runs-on: GitHub-hosted runner image
     runs-on: ubuntu-latest
-    # 📋 steps
+    permissions:
+      # 📝 contents: write — create the GitHub Release
+      contents: write
+      # 🪪 id-token: write — npm Trusted Publishing (OIDC)
+      id-token: write
+    outputs:
+      # 🧭 template: "true" when this repo is the template
+      template: ${{ steps.kind.outputs.template }}
     steps:
       # ⬇️ checkout: clone at the pushed tag
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
+      # 🧭 kind: the template ships cli/, an app does not
+      - id: kind
+        run: echo "template=${{ hashFiles('cli/main.js') != '' }}" >> "$GITHUB_OUTPUT"
+      # 🏷️ tag: must match the version in package.json
+      - run: npm run git:tag:verify
       # ✅ check: full CI gate
-      - id: check
-        run: npm run check
-      # 🚢 npm:release: build + publish worker (registry-aware dist-tag)
-      - id: publish
+      - run: npm run check
+      # 🚢 npm: only the template
+      - if: steps.kind.outputs.template == 'true'
         run: npm run npm:release
-      # 📢 Create GitHub Release even when publish fails (after check passed)
+      # 📢 release: GitHub Release with generated notes, once
       - name: Create GitHub Release
-        if: ${{ always() && steps.check.outcome == 'success' }}
-        # 🔑 env: GH_TOKEN for gh CLI
         env:
           GH_TOKEN: ${{ github.token }}
-        # 🏷️ GITHUB_REF_NAME: tag name; tolerate existing release
         run: |
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             echo "GitHub Release ${GITHUB_REF_NAME} already exists — skipping create."
           else
             gh release create "${GITHUB_REF_NAME}" --generate-notes --verify-tag
           fi
+
+  # 💿 installers: one job per system, for an app only
+  installers:
+    needs: release
+    if: needs.release.outputs.template == 'false'
+    strategy:
+      # 🔎 fail-fast off: one failing system does not hide the others
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      # 📝 contents: write — add files to the GitHub Release
+      contents: write
+    steps:
+      # ⬇️ checkout: clone at the pushed tag
+      - uses: actions/checkout@v7
+      # 🧰 setup: Node from .nvmrc + npm clean-install
+      - uses: ./.github/actions/setup
+      # 💿 make: writes out/make/
+      - run: npm run make
+      # 📤 upload: every installer file, replacing one from an earlier try
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: find out/make -type f -print0 | xargs -0 gh release upload "${GITHUB_REF_NAME}" --clobber
