@@ -27,9 +27,9 @@
  *
  * @example
  * // Plain:
- * //   D:\GitHub\itsaorg\…\ts-blueprint
+ * //   D:\GitHub\itsaorg\…\electron-blueprint
  * // JSON:
- * //   {"repoRoot":"D:\\GitHub\\…\\ts-blueprint"}
+ * //   {"repoRoot":"D:\\GitHub\\…\\electron-blueprint"}
  */
 
 import { fileURLToPath } from "node:url";

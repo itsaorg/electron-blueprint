@@ -1,160 +1,152 @@
-# @itsaorg/ts-blueprint
+<!--
+ Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+ SPDX-License-Identifier: Apache-2.0
+-->
 
-[![CI](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/ts-blueprint/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/@itsaorg/ts-blueprint.svg)](https://www.npmjs.com/package/@itsaorg/ts-blueprint)
+# 🖥️ Electron Blueprint (`@itsaorg/electron-blueprint`)
+
+[![CI](https://github.com/itsaorg/electron-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/itsaorg/electron-blueprint/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@itsaorg/electron-blueprint.svg)](https://www.npmjs.com/package/@itsaorg/electron-blueprint)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-0A66C2.svg)](https://itsaorg.github.io/ts-blueprint/)
 
-A TypeScript library template with everything a new package needs on day one: strict TypeScript on Node.js 26, ESLint, Prettier, Vitest, TypeDoc, Husky hooks, Changesets, Git Flow scripts, CI, and an npm release workflow with provenance. One command scaffolds a new project from it.
+Start an Electron desktop app with one command. It is built on [Electron Forge](https://www.electronforge.io/), the official Electron toolchain, with its Vite and TypeScript setup, and adds React, a locked-down window, a typed bridge between the window and the main process, installers for Windows, macOS and Linux, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow scripts and CI.
 
-## 🗂️ Table Of Contents
+## 📑 Table of Contents
 
-- [@itsaorg/ts-blueprint](#itsaorgts-blueprint)
-  - [🗂️ Table Of Contents](#️-table-of-contents)
-  - [📋 Requirements](#-requirements)
-  - [🚀 Quick start](#-quick-start)
-  - [🧰 Init CLI options](#-init-cli-options)
-  - [🏗️ Or use it as a GitHub template](#️-or-use-it-as-a-github-template)
-  - [📦 What you get](#-what-you-get)
-  - [⌨️ Everyday commands](#️-everyday-commands)
-  - [🚢 Publishing your package](#-publishing-your-package)
-  - [⚙️ GitHub settings for your new repo](#️-github-settings-for-your-new-repo)
-  - [🙋 Help](#-help)
-  - [🤝 Contributing](#-contributing)
-  - [📄 License](#-license)
+- [📋 Requirements](#-requirements)
+- [🚀 Quick Start](#-quick-start)
+- [🧰 Init CLI Options](#-init-cli-options)
+- [🧱 What Your App Has](#-what-your-app-has)
+- [🌉 Calling the Main Process](#-calling-the-main-process)
+- [🔒 Security Defaults](#-security-defaults)
+- [⌨️ Everyday Commands](#️-everyday-commands)
+- [💿 Installers and Releases](#-installers-and-releases)
+- [✍️ Signing](#️-signing)
+- [🙋 Help](#-help)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
 
 ## 📋 Requirements
 
-- Node.js 26 (`.nvmrc` pins the major)
-- npm, which ships with Node.js
-- Git
-- Git Flow AVH, if you want the branch scripts (`npm run gf:*`). Install it from the [AVH wiki](https://github.com/petervanderdoes/gitflow-avh/wiki/Installation) and check it with `git flow version`.
+- Node.js 26 (`.nvmrc` pins the major) and Git
+- Git Flow AVH, if you want the branch scripts (`npm run gf:*`)
+- On Linux, `dpkg`, `fakeroot` and `rpm` to make the installers
 
 On Windows, use Git Bash.
 
-## 🚀 Quick start
+## 🚀 Quick Start
 
 ```bash
-npx @itsaorg/ts-blueprint init my-lib
+npx @itsaorg/electron-blueprint init my-app
+cd my-app
+npm run dev
 ```
 
-The CLI asks for the folder, the npm package name, a description, the author and the GitHub `owner/repo`. Press Enter to accept each default. Then it:
+The CLI asks for the package name, description, author and GitHub repository (press Enter for each default). It copies this blueprint at the tag that matches the CLI's version, gives the new project its identity, starts a git repository with `main` and `develop`, and runs `npm run setup`. `npm run dev` then opens the app: changes to the window show at once, and changes to the main process restart the app.
 
-```mermaid
-flowchart LR
-    Q["❓ Questions"] --> F["⬇️ Template at its version tag"]
-    F --> S["🏗️ Copy the files"]
-    S --> P["📦 package.json gets your identity"]
-    P --> G["🌱 git repo with main + develop"]
-    G --> I["📥 npm run setup"]
-```
-
-When it finishes:
+Without questions, for a script or an agent:
 
 ```bash
-cd my-lib
-npm run check
+npx @itsaorg/electron-blueprint init my-app --yes --name @acme/my-app --repo acme/my-app
 ```
 
-`npm run check` runs the same gate as CI: typecheck, format, lint, layout, tests and build. Write your code under `src/` and your tests under `tests/`.
+To see what it would do first, add `--dry-run`.
 
-## 🧰 Init CLI options
+## 🧰 Init CLI Options
 
-| Option                                                            | What it does                                                                                          |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `-y`, `--yes`                                                     | Takes every default and asks nothing                                                                  |
-| `--name <n>`, `--description <d>`, `--author <a>`, `--repo <o/r>` | Gives the answers up front                                                                            |
-| `--dry-run`                                                       | Shows what would change and writes nothing                                                            |
-| `--force`                                                         | Replaces files that differ from the template                                                          |
-| `--no-git`                                                        | Does not create the git repo                                                                          |
-| `--no-install`                                                    | Does not run `npm run setup`                                                                          |
-| `--ref <ref>`                                                     | Copies another template tag or branch (default: the CLI's own version)                                |
-| `--<option> <choice>`                                             | Answers a question a template adds, such as `--mode server` in nextjs-blueprint (`--help` lists them) |
-| `-h`, `--help` / `-v`, `--version`                                | Shows help or the version                                                                             |
+| Option                          | What it does                                        |
+| :------------------------------ | :-------------------------------------------------- |
+| `-y`, `--yes`                   | Takes every default and asks nothing.               |
+| `--name`, `--description`       | Sets the package name and description.              |
+| `--author`, `--repo <o/r>`      | Sets the author and the GitHub repository.          |
+| `--dry-run`                     | Shows what it would do and writes nothing.          |
+| `--force`                       | Replaces files that differ from the blueprint.      |
+| `--no-git`, `--no-install`      | Skips the git repository or `npm run setup`.        |
+| `--ref <tag>`, `--source <dir>` | Uses another tag, or a local copy of the blueprint. |
+| `-h`, `--help`                  | Lists every option.                                 |
 
-It is safe to run again in the same folder: files that already match are skipped, and files you changed are kept unless you pass `--force`. The new project gets the template files only, not the template's git history, pending changesets, docs site or the CLI itself.
+Running it again in the same folder is safe: files that already match are skipped, and files you changed are kept unless you pass `--force`.
 
-## 🏗️ Or use it as a GitHub template
+## 🧱 What Your App Has
 
-1. Open [itsaorg/ts-blueprint](https://github.com/itsaorg/ts-blueprint) and click **Use this template** → **Create a new repository**.
-2. Tick **Include all branches**, so `develop` comes along.
-3. Clone your new repository and install:
+| Path                        | What it does                                                       |
+| :-------------------------- | :----------------------------------------------------------------- |
+| `src/renderer/app.tsx`      | The first screen. Start here.                                      |
+| `src/main/main.ts`          | The app's entry: opens the window.                                 |
+| `src/main/ipc.ts`           | Answers the calls that the window makes.                           |
+| `src/main/security.ts`      | Keeps every window on the app's own page.                          |
+| `src/preload/preload.ts`    | Gives the window `window.app` and nothing else.                    |
+| `src/shared/app-bridge.ts`  | The typed list of those calls.                                     |
+| `forge.config.mts`          | Packaging, installers and the switches inside the Electron binary. |
+| `configs/vite.*.config.mts` | The three builds, and the content security policy.                 |
+| `tests/e2e/app.test.ts`     | Starts the built app and checks it.                                |
+
+Files and installers take their name from `name` in `package.json`, without the npm scope. Add `"productName": "My App"` there to show people another name.
+
+Vite bundles everything the app uses, so keep npm packages in `devDependencies`. A package with a native module is the exception: follow Forge's guide for [native modules](https://www.electronforge.io/config/plugins/vite#native-node-modules).
+
+## 🌉 Calling the Main Process
+
+The window is a plain web page. When it needs the computer, it calls `window.app`, and the main process decides. To add a call:
+
+1. Add it to `src/shared/app-bridge.ts`.
+2. Give it a channel in `src/shared/ipc-channels.ts`.
+3. Forward it in `src/preload/preload.ts`.
+4. Answer it in `src/main/ipc.ts`, and check its arguments there.
+
+TypeScript reports a missing step 3. The handlers already refuse a call that does not come from the app's own page.
+
+## 🔒 Security Defaults
+
+- The window runs in Chromium's sandbox with context isolation and without Node.js.
+- It cannot leave the app's page or open other windows. `https:` links open in the user's browser, and other links are dropped.
+- It gets no permission for the camera, the microphone, notifications and so on. Allow the ones you need in `src/main/security.ts`.
+- The built page loads only its own files. To call an API, add its origin to `connect-src` in `configs/vite.renderer.config.mts`.
+- The Electron binary cannot be started as plain Node.js or with a debugger, and it loads the app only from its own archive.
+
+## ⌨️ Everyday Commands
+
+| Command                                    | What it does                                                          |
+| :----------------------------------------- | :-------------------------------------------------------------------- |
+| `npm run dev`                              | Opens the app with hot reload.                                        |
+| `npm run build`                            | Packages the app for this system into `out/`.                         |
+| `npm run make`                             | Writes this system's installers into `out/make/`.                     |
+| `npm run check`                            | The gate CI runs: typecheck, format, lint, layout, tests and package. |
+| `npm run vitest:run`                       | Runs the unit tests.                                                  |
+| `npm run electron:smoke`                   | Builds the app, starts it and checks it.                              |
+| `npm run docker:ci:linux`                  | Runs every CI step on Linux in Docker, against the committed code.    |
+| `npm run npm:deps:add -- --save-dev <pkg>` | Adds a package.                                                       |
+
+Every tool runs through `npm run`. `.github/CONTRIBUTING.md` lists every script and the branch and release flow.
+
+## 💿 Installers and Releases
+
+| System  | `npm run make` writes                |
+| :------ | :----------------------------------- |
+| Windows | A `Setup.exe` that installs per user |
+| macOS   | A `.zip` with the app                |
+| Linux   | A `.deb` and a `.rpm`                |
+
+Each system makes only its own installers. A `v*` tag on `main` runs `.github/workflows/release.yml`, which makes them on all three and adds them to the GitHub Release:
 
 ```bash
-git clone <your-repo-url>
-cd <your-repo>
-npm run setup
+npm run gf:release:start -- 1.0.0
+npm run changeset:version
+npm run gf:release:publish
+npm run gf:release:finish
+npm run git:tag:version -- --push
 ```
 
-4. Replace the blueprint identity before you publish:
+## ✍️ Signing
 
-| File                   | What to change                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------- |
-| `package.json`         | `name`, `description`, `keywords`, `repository.url`, `bugs`, `homepage`, `author`, `funding` |
-| `package-lock.json`    | Refresh with `npm install` after renaming `package.json`                                     |
-| `NOTICE`               | Package name and one-line description                                                        |
-| `CHANGELOG.md`         | Clear it for your first release                                                              |
-| `.github/CITATION.cff` | Title, authors, `repository-code`, `url`                                                     |
-| `.github/FUNDING.yml`  | Your sponsors handle                                                                         |
-| `.github/CODEOWNERS`   | Your owners or team                                                                          |
-| `.github/SUPPORT.md`   | Links to your repository                                                                     |
-| `configs/typedoc.json` | `"name"`                                                                                     |
-
-The init CLI does most of this for you, so it is the shorter path.
-
-## 📦 What you get
-
-```text
-src/                Your library code (the package entry is dist/)
-tests/              Unit and consumer tests (Vitest)
-configs/            ESLint, Prettier, Vitest, TypeDoc and tsconfig pieces
-.devenv/            The scripts behind every npm run command
-.github/            CI and release workflows, issue forms, PR template, labels
-.husky/             Git hooks: format and lint on commit, the full gate on push
-.changeset/         Changesets for versioning
-docs/               TypeDoc site for GitHub Pages
-```
-
-## ⌨️ Everyday commands
-
-| Command                      | What it does                                         |
-| ---------------------------- | ---------------------------------------------------- |
-| `npm run setup`              | Checks Git and Node.js, installs, then runs `check`  |
-| `npm run check`              | The full gate: typecheck, format, lint, tests, build |
-| `npm run vitest:run`         | Runs the tests                                       |
-| `npm run prettier:write`     | Formats the code                                     |
-| `npm run gf:feature:start`   | Starts a feature branch from an issue                |
-| `npm run changeset:add`      | Records a change for the next version                |
-| `npm run gf:feature:publish` | Opens the pull request                               |
-| `npm run gf:feature:finish`  | Merges it and cleans up                              |
-| `npm run docify:typedoc`     | Rebuilds the API docs in `docs/`                     |
-
-Every tool runs through `npm run`, so you never need a global TypeScript, ESLint or Vitest. Your project's `.github/CONTRIBUTING.md` lists every script and the full branch and release flow.
-
-## 🚢 Publishing your package
-
-1. Reserve the npm name once from your machine: `npm run npm:publish:local`. It publishes a `0.0.0` placeholder.
-2. Link npm Trusted Publishing to your repo's release workflow: `npm run npm:trust`.
-3. Release through Git Flow: `npm run gf:release:start -- <version>`, `npm run changeset:version`, `npm run gf:release:publish`, `npm run gf:release:finish`, then `npm run git:tag:version -- --push`. The `v*` tag publishes to npm with provenance and creates the GitHub Release.
-4. Mark the placeholder as deprecated: `npm run npm:deprecate:reservation`.
-
-## ⚙️ GitHub settings for your new repo
-
-These live in GitHub, not in git:
-
-- [ ] Protect `main` and `develop`, with the `ci` check required
-- [ ] Turn on GitHub Pages from `/docs` on `main`, if you want the API docs online
-- [ ] Set the description, topics and homepage
-- [ ] Turn on Discussions, if you want the discussion forms
-- [ ] Sync the labels: `npm run gh:label:sync`
+The installers are not signed, so Windows and macOS warn people who download them. Before you publish an app, get a certificate and follow Forge's guides for [Windows](https://www.electronforge.io/guides/code-signing/code-signing-windows) and [macOS](https://www.electronforge.io/guides/code-signing/code-signing-macos). Keep certificates and passwords in GitHub secrets, never in the repository.
 
 ## 🙋 Help
 
 - [How-to guides](.github/HOW-TO.md)
 - [Support](.github/SUPPORT.md)
 - [Security policy](.github/SECURITY.md)
-- [API docs](https://itsaorg.github.io/ts-blueprint/)
 
 ## 🤝 Contributing
 
@@ -162,4 +154,4 @@ See [CONTRIBUTING](.github/CONTRIBUTING.md).
 
 ## 📄 License
 
-[Apache-2.0](LICENSE). Please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md) and cite it with [CITATION.cff](.github/CITATION.cff).
+[Apache-2.0](LICENSE). Please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md).
