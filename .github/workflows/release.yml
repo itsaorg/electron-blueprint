@@ -2,12 +2,12 @@
 # 🚀 release — installers, npm and GitHub Release on version tags
 # =============================================================================
 # 📌 Purpose: on a `v*` tag, run the same gate as CI and create the GitHub
-#    Release with generated notes. An app then builds its installers on
+#    Release with the changelog text and generated notes. An app then builds its installers on
 #    Windows, macOS and Linux and adds them to the Release. The template
 #    itself has a `cli/` folder: it publishes its init CLI to npm instead.
 # 🔐 Trusted Publishing binds to THIS filename (`release.yml`).
 # ✍️ The installers are not signed. README.md says how to add signing.
-# ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
+# ▶️ Example trigger: `vk git:tag:version --push` on main.
 # =============================================================================
 
 # 🏷️ name: workflow display name
@@ -45,13 +45,15 @@ jobs:
       - id: kind
         run: echo "template=${{ hashFiles('cli/main.js') != '' }}" >> "$GITHUB_OUTPUT"
       # 🏷️ tag: must match the version in package.json
-      - run: npm run git:tag:verify
+      - run: npm run vk -- git:tag:verify
       # ✅ check: full CI gate
       - run: npm run check
-      # 🚢 npm: only the template
+      # 🚢 npm: only the template. Its CLI is already compiled, so nothing is built here
       - if: steps.kind.outputs.template == 'true'
-        run: npm run npm:release
-      # 📢 release: GitHub Release with generated notes, once
+        run: |
+          npm run vk -- npm:pack:smoke
+          npm run vk -- npm:publish:worker --yes
+      # 📢 release: GitHub Release with the changelog text and generated notes, once
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,7 +61,9 @@ jobs:
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             echo "GitHub Release ${GITHUB_REF_NAME} already exists — skipping create."
           else
-            gh release create "${GITHUB_REF_NAME}" --generate-notes --verify-tag
+            notes="${RUNNER_TEMP}/notes.md"
+            npm run -s vk -- changeset:notes "${GITHUB_REF_NAME}" > "${notes}" || : > "${notes}"
+            gh release create "${GITHUB_REF_NAME}" --notes-file "${notes}" --generate-notes --verify-tag
           fi
 
   # 💿 installers: one job per system, for an app only

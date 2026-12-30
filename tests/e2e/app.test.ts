@@ -12,6 +12,9 @@
  * SPDX-License-Identifier: Apache-2.0
  * ============================================================== */
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { _electron, type ElectronApplication, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readAppNames } from "../../configs/app-name.mts";
@@ -19,10 +22,14 @@ import { readAppNames } from "../../configs/app-name.mts";
 describe("the built app", () => {
   let app: ElectronApplication;
   let page: Page;
+  let userData: string;
 
   beforeAll(async () => {
     // GitHub's and Docker's Linux machines cannot run Chromium's own sandbox helper.
-    const args = process.platform === "linux" && process.env["CI"] ? [".", "--no-sandbox"] : ["."];
+    const sandbox = process.platform === "linux" && process.env["CI"] ? ["--no-sandbox"] : [];
+    // The app keeps its data in a folder of this run, which goes away afterwards.
+    userData = mkdtempSync(path.join(tmpdir(), "electron-smoke-"));
+    const args = [".", `--user-data-dir=${userData}`, ...sandbox];
     app = await _electron.launch({ args });
     page = await app.firstWindow();
     await page.waitForSelector("dl");
@@ -30,6 +37,7 @@ describe("the built app", () => {
 
   afterAll(async () => {
     await app.close();
+    rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
 
   it("shows its name and versions", async () => {
