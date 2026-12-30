@@ -43,8 +43,10 @@ jobs:
       - uses: actions/checkout@v7
       # 🧰 setup: Node from .nvmrc + npm clean-install
       - uses: ./.github/actions/setup
-      # ✅ check: full CI gate via package.scripts → .devenv
+      # ✅ check: full CI gate via vk check, with the steps in .vishwakarma/vk.json
       - run: npm run check
+      # 🔎 config: .vishwakarma/vk.json must match the schema of vk
+      - run: npm run vk -- config validate --json
       # 💨 smoke: the built app starts; Linux needs a virtual screen
       - run: npm run electron:smoke -- --no-build
         if: runner.os != 'Linux'
@@ -53,8 +55,8 @@ jobs:
       # 💿 make: the installers of this system
       - run: npm run make
       # 📦 pack smoke: only the template publishes to npm; an app skips this
-      - run: npm run npm:pack:smoke
-        if: runner.os == 'Linux'
+      - run: npm run vk -- npm:pack:smoke
+        if: runner.os == 'Linux' && hashFiles('cli/main.js') != ''
 
   # 🚦 ci: one required check that is green only when every system is
   ci:
