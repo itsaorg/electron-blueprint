@@ -1,8 +1,51 @@
 # @itsaorg/electron-blueprint
 
+## 0.2.0
+
+### ✨ Minor Changes
+
+- d3e7edc: ✨ Use vk instead of the devenv scripts
+
+  - [✨ Added](#-added)
+  - [🔧 Changed](#-changed)
+  - [🐛 Fixed](#-fixed)
+  - [🗑️ Removed](#️-removed)
+  - [📌 Good to know](#-good-to-know)
+
+  #### ✨ Added
+  - 🧰 `@itsaorg/vishwakarma` (`vk`) is a dev dependency, and `.vishwakarma/vk.json` holds the tasks and hooks of the repo
+  - 🏗️ An app made with `init` starts on `vk`, with its own name in `vk.json`
+  - 🛡️ The Git hooks refuse a direct commit or push to `main` and `develop`
+  - 📝 The GitHub Release page shows the changelog text of its version
+
+  #### 🔧 Changed
+  - 🌿 Git, Git Flow, GitHub, npm and changeset commands run as `vk <command>`, or `npm run vk -- <command>`
+  - 📁 `.devenv/` is gone. The few scripts that `vk` does not have, such as `electron:smoke`, are in `scripts/`
+  - 🍎 The macOS checks run only for a `release/*` pull request into `main`, or by hand
+  - 🐶 An install no longer signs in to GitHub or npm, and no longer syncs labels
+  - 🏷️ `vk gh:label:sync` keeps labels that are not in `labels.json`; the old script deleted them
+
+  #### 🐛 Fixed
+  - 📂 `init` without a folder now suggests `my-electron-project` instead of `my-ts-lib`
+  - 🧹 The smoke test removes the app data that it creates
+
+  #### 🗑️ Removed
+  - 🗑️ The `git:*`, `gf:*`, `gh:*`, `npm:*` and `changeset:*` scripts in `package.json`
+  - 🌊 Git Flow AVH is not needed any more
+
+  #### 📌 Good to know
+  - 📌 Apps made with an older version keep their scripts and go on working
+
+### 🩹 Patch Changes
+
+- 7b28e25: ⬆️ Update Electron to 45.8.3
+
+  #### 🔧 Changed
+  - ⬆️ `electron` goes from 45.8.2 to 45.8.3, so new apps start on the current patch version
+
 ## 0.1.1
 
-### Patch Changes
+### 🩹 Patch Changes
 
 - 00149e1: 🐛 `npm clean-install` no longer fails when a new `minimatch` is released
 
@@ -10,7 +53,7 @@
 
 ## 0.1.0
 
-### Minor Changes
+### ✨ Minor Changes
 
 - 06b3936: 🖥️ First release of the Electron blueprint
 
