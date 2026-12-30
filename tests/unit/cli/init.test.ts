@@ -59,6 +59,11 @@ describe("electron-blueprint init", () => {
     }
   });
 
+  it("puts the app on vk with its own name", () => {
+    expect(JSON.parse(read(".vishwakarma/vk.json"))).toMatchObject({ name: "my-app" });
+    expect(existsSync(path.join(project, ".devenv"))).toBe(false);
+  });
+
   it("copies the app and leaves the CLI behind", () => {
     for (const file of ["forge.config.mts", "index.html", "src/main/main.ts", ".gitignore"]) {
       expect(existsSync(path.join(project, file)), file).toBe(true);

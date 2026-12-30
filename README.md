@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-26-brightgreen.svg)](https://nodejs.org/)
 
-Start an Electron desktop app with one command. It is built on [Electron Forge](https://www.electronforge.io/), the official Electron toolchain, with its Vite and TypeScript setup, and adds React, a locked-down window, a typed bridge between the window and the main process, installers for Windows, macOS and Linux, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow scripts and CI.
+Start an Electron desktop app with one command. It is built on [Electron Forge](https://www.electronforge.io/), the official Electron toolchain, with its Vite and TypeScript setup, and adds React, a locked-down window, a typed bridge between the window and the main process, installers for Windows, macOS and Linux, and the full [`@itsaorg/ts-blueprint`](https://github.com/itsaorg/ts-blueprint) toolchain: strict TypeScript, ESLint, Prettier, Vitest, Husky, Changesets, Git Flow with [`vk`](https://github.com/itsaorg/vishwakarma) and CI.
 
 ## 📑 Table of Contents
 
@@ -30,10 +30,9 @@ Start an Electron desktop app with one command. It is built on [Electron Forge](
 ## 📋 Requirements
 
 - Node.js 26 (`.nvmrc` pins the major) and Git
-- Git Flow AVH, if you want the branch scripts (`npm run gf:*`)
 - On Linux, `dpkg`, `fakeroot` and `rpm` to make the installers
 
-On Windows, use Git Bash.
+`vk` comes with the project, so there is nothing else to install.
 
 ## 🚀 Quick Start
 
@@ -107,18 +106,22 @@ TypeScript reports a missing step 3. The handlers already refuse a call that doe
 
 ## ⌨️ Everyday Commands
 
-| Command                                    | What it does                                                          |
-| :----------------------------------------- | :-------------------------------------------------------------------- |
-| `npm run dev`                              | Opens the app with hot reload.                                        |
-| `npm run build`                            | Packages the app for this system into `out/`.                         |
-| `npm run make`                             | Writes this system's installers into `out/make/`.                     |
-| `npm run check`                            | The gate CI runs: typecheck, format, lint, layout, tests and package. |
-| `npm run vitest:run`                       | Runs the unit tests.                                                  |
-| `npm run electron:smoke`                   | Builds the app, starts it and checks it.                              |
-| `npm run docker:ci:linux`                  | Runs every CI step on Linux in Docker, against the committed code.    |
-| `npm run npm:deps:add -- --save-dev <pkg>` | Adds a package.                                                       |
+| Command                            | What it does                                                          |
+| :--------------------------------- | :-------------------------------------------------------------------- |
+| `npm run dev`                      | Opens the app with hot reload.                                        |
+| `npm run build`                    | Packages the app for this system into `out/`.                         |
+| `npm run make`                     | Writes this system's installers into `out/make/`.                     |
+| `npm run check`                    | The gate CI runs: typecheck, format, lint, layout, tests and package. |
+| `npm run vitest:run`               | Runs the unit tests.                                                  |
+| `npm run electron:smoke`           | Builds the app, starts it and checks it.                              |
+| `npm run docker:ci:linux`          | Runs every CI step on Linux in Docker, against the committed code.    |
+| `vk npm:deps:add --dev <pkg>`      | Adds a package.                                                       |
+| `vk gf:feature:start 12-add-login` | Starts a feature branch for issue 12.                                 |
+| `vk changeset:add`                 | Records a change for the next version.                                |
+| `vk gf:feature:publish`            | Pushes the branch and opens the pull request.                         |
+| `vk doctor`                        | Checks the machine, with a fix for each problem.                      |
 
-Every tool runs through `npm run`. `.github/CONTRIBUTING.md` lists every script and the branch and release flow.
+For a plain `vk`, install it once with `npm install --global @itsaorg/vishwakarma`: it hands over to the version your app pins. Without that, run `npm run vk -- <command>`. `.github/CONTRIBUTING.md` lists every command and the branch and release flow.
 
 ## 💿 Installers and Releases
 
@@ -131,12 +134,23 @@ Every tool runs through `npm run`. `.github/CONTRIBUTING.md` lists every script 
 Each system makes only its own installers. A `v*` tag on `main` runs `.github/workflows/release.yml`, which makes them on all three and adds them to the GitHub Release:
 
 ```bash
-npm run gf:release:start -- 1.0.0
-npm run changeset:version
-npm run gf:release:publish
-npm run gf:release:finish
-npm run git:tag:version -- --push
+vk gf:release:start 1.0.0
+vk changeset:version
+vk git:commit --all --message "chore(release): version 1.0.0"
+vk gf:release:publish
 ```
+
+After the merge into `main`:
+
+```bash
+vk gf:release:finish
+vk git:switch main
+vk git:pull
+vk git:tag:version --push
+vk gf:release:backmerge
+```
+
+The macOS checks run only for a `release/*` pull request into `main`, or by hand from the Actions tab, because GitHub is often short of Macs.
 
 ## ✍️ Signing
 
